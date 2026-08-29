@@ -5,7 +5,7 @@ let world;
 let lastTime;
 let stack = [];
 let overhangs = [];
-let particles = []; // Particle Array for Sparks
+let particles = [];
 const boxHeight = 1;
 const originalBoxSize = 3;
 let autopilot;
@@ -15,10 +15,10 @@ let robotPrecision;
 let scoreElement;
 let instructionsElement;
 let resultsElement;
-let highScoreElement; // High Score Element reference
+let highScoreElement;
 
-// High Score variable with localStorage
 let highScore = localStorage.getItem('highScore') || 0;
+let isMuted = false; // Mute state variable
 
 // Web Audio API Synth
 let audioCtx = null;
@@ -33,6 +33,7 @@ function initAudio() {
 }
 
 function playPlaceSound() {
+  if (isMuted) return; // Agar mute hai toh sound play nahi hogi
   initAudio();
   if (!audioCtx) return;
 
@@ -57,6 +58,7 @@ function playPlaceSound() {
 }
 
 function playGameOverSound() {
+  if (isMuted) return; // Agar mute hai toh sound play nahi hogi
   initAudio();
   if (!audioCtx) return;
 
@@ -77,7 +79,70 @@ function playGameOverSound() {
   osc.stop(audioCtx.currentTime + 0.4);
 }
 
-// --- PARTICLE EFFECT SYSTEM ---
+// Sound Toggle Function
+function toggleSound() {
+  isMuted = !isMuted;
+  const soundBtn = document.getElementById("soundToggleBtn");
+  if (soundBtn) {
+    soundBtn.innerText = isMuted ? "🔇" : "🔊";
+    soundBtn.style.borderColor = isMuted ? "rgba(255, 75, 75, 0.4)" : "rgba(0, 243, 255, 0.3)";
+    soundBtn.style.color = isMuted ? "#ff4b4b" : "#00f3ff";
+  }
+}
+
+// Dynamic Background Colors
+function updateBackgroundColor(score) {
+  const backgrounds = ["#090d16", "#1a0926", "#09261a", "#261a09", "#260909", "#091c26"];
+  let colorIndex = Math.floor(score / 10) % backgrounds.length;
+  let activeBg = backgrounds[colorIndex];
+  
+  document.body.style.backgroundColor = activeBg;
+  if (renderer) {
+    renderer.setClearColor(activeBg, 1);
+  }
+}
+
+// Perfect Drop Combo Animation
+function showPerfectAnimation() {
+  let perfectEl = document.createElement('div');
+  perfectEl.innerText = "PERFECT! 🔥";
+  perfectEl.style.position = 'absolute';
+  perfectEl.style.top = '38%';
+  perfectEl.style.left = '50%';
+  perfectEl.style.transform = 'translate(-50%, -50%)';
+  perfectEl.style.color = '#00f3ff';
+  perfectEl.style.fontFamily = "'Montserrat', sans-serif";
+  perfectEl.style.fontSize = '36px';
+  perfectEl.style.fontWeight = '900';
+  perfectEl.style.textShadow = '0 0 20px #00f3ff, 0 0 40px rgba(0, 243, 255, 0.5)';
+  perfectEl.style.pointerEvents = 'none';
+  perfectEl.style.zIndex = '100';
+  document.body.appendChild(perfectEl);
+
+  let startTime = performance.now();
+  function animatePerfect(currentTime) {
+    let elapsed = currentTime - startTime;
+    let progress = elapsed / 700;
+    if (progress < 1) {
+      perfectEl.style.top = `${38 - (progress * 10)}%`;
+      perfectEl.style.opacity = `${1 - progress}`;
+      requestAnimationFrame(animatePerfect);
+    } else {
+      perfectEl.remove();
+    }
+  }
+  requestAnimationFrame(animatePerfect);
+}
+
+// WhatsApp Share Feature
+function shareOnWhatsApp() {
+  let currentScore = stack ? stack.length - 1 : 0;
+  let message = `Maine 3D Stack Game mein ${currentScore} ka high score banaya hai! Mujhe beat karke dikhao! 🎮🔥`;
+  let whatsappURL = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+  window.open(whatsappURL, '_blank');
+}
+
+// Particle Effect System
 function spawnSparks(x, y, z, colorHex, count = 20) {
   const particleGeo = new THREE.BoxGeometry(0.1, 0.1, 0.1);
   const particleMat = new THREE.MeshLambertMaterial({ 
@@ -132,22 +197,13 @@ function init() {
   instructionsElement = document.getElementById("instructions");
   resultsElement = document.getElementById("results");
 
-  // High score element create ya fetch karna agar HTML mein maujood ho
   highScoreElement = document.getElementById("highScore");
   if (!highScoreElement) {
-    // Agar HTML mein id="highScore" nahi hai, toh score ke neeche dynamically element create kar sakte hain
     highScoreElement = document.createElement("div");
     highScoreElement.id = "highScore";
-    highScoreElement.style.position = "absolute";
-    highScoreElement.style.top = "50px";
-    highScoreElement.style.left = "50%";
-    highScoreElement.style.transform = "translateX(-50%)";
-    highScoreElement.style.color = "white";
-    highScoreElement.style.fontFamily = "sans-serif";
-    highScoreElement.style.fontSize = "18px";
     document.body.appendChild(highScoreElement);
   }
-  highScoreElement.innerText = `High Score: ${highScore}`;
+  highScoreElement.innerText = `HIGH SCORE: ${highScore}`;
 
   autopilot = true;
   gameEnded = false;
@@ -198,6 +254,7 @@ function init() {
   renderer = new THREE.WebGLRenderer({ antialias: true });
   renderer.setSize(window.innerWidth, window.innerHeight);
   renderer.setPixelRatio(window.devicePixelRatio);
+  renderer.setClearColor("#090d16", 1);
   renderer.setAnimationLoop(animation);
   document.body.appendChild(renderer.domElement);
 }
@@ -210,7 +267,9 @@ function startGame() {
   if (instructionsElement) instructionsElement.style.display = "none";
   if (resultsElement) resultsElement.style.display = "none";
   if (scoreElement) scoreElement.innerText = 0;
-  if (highScoreElement) highScoreElement.innerText = `High Score: ${highScore}`;
+  if (highScoreElement) highScoreElement.innerText = `HIGH SCORE: ${highScore}`;
+  
+  updateBackgroundColor(0);
 
   if (world) {
     while (world.bodies.length > 0) {
@@ -338,7 +397,12 @@ function splitBlockAndAddNextOneIfOverlaps() {
     topLayer.threejs.position[direction] -
     previousLayer.threejs.position[direction];
   const overhangSize = Math.abs(delta);
-  const overlap = size - overhangSize;
+  let overlap = size - overhangSize;
+
+  if (anchorPerfectCheck(overhangSize)) {
+    overlap = size; 
+    showPerfectAnimation();
+  }
 
   if (overlap > 0) {
     cutBox(topLayer, overlap, size, delta);
@@ -355,7 +419,9 @@ function splitBlockAndAddNextOneIfOverlaps() {
     const overhangWidth = direction === "x" ? overhangSize : topLayer.width;
     const overhangDepth = direction === "z" ? overhangSize : topLayer.depth;
 
-    addOverhang(overhangX, overhangZ, overhangWidth, overhangDepth);
+    if (overhangSize > 0.05) {
+      addOverhang(overhangX, overhangZ, overhangWidth, overhangDepth);
+    }
 
     const currentColor = topLayer.threejs.material.color.getHex();
     spawnSparks(
@@ -375,11 +441,12 @@ function splitBlockAndAddNextOneIfOverlaps() {
     const currentScore = stack.length - 1;
     if (scoreElement) scoreElement.innerText = currentScore;
 
-    // High Score check & update logic
+    updateBackgroundColor(currentScore);
+
     if (currentScore > highScore) {
       highScore = currentScore;
       localStorage.setItem('highScore', highScore);
-      if (highScoreElement) highScoreElement.innerText = `High Score: ${highScore}`;
+      if (highScoreElement) highScoreElement.innerText = `HIGH SCORE: ${highScore}`;
     }
 
     addLayer(nextX, nextZ, newWidth, newDepth, nextDirection);
@@ -388,6 +455,10 @@ function splitBlockAndAddNextOneIfOverlaps() {
   } else {
     missedTheSpot();
   }
+}
+
+function anchorPerfectCheck(overhangSize) {
+  return overhangSize < 0.08;
 }
 
 function missedTheSpot() {
