@@ -1,5 +1,3 @@
-// --- Complete Fixed Script with Particle System & Sound Effects ---
-
 window.focus();
 
 let camera, scene, renderer;
@@ -17,6 +15,10 @@ let robotPrecision;
 let scoreElement;
 let instructionsElement;
 let resultsElement;
+let highScoreElement; // High Score Element reference
+
+// High Score variable with localStorage
+let highScore = localStorage.getItem('highScore') || 0;
 
 // Web Audio API Synth
 let audioCtx = null;
@@ -88,9 +90,8 @@ function spawnSparks(x, y, z, colorHex, count = 20) {
     const mesh = new THREE.Mesh(particleGeo, particleMat.clone());
     mesh.position.set(x, y, z);
 
-    // Random direction velocity vectors
     const vx = (Math.random() - 0.5) * 0.15;
-    const vy = Math.random() * 0.2 + 0.05; // Upward burst
+    const vy = Math.random() * 0.2 + 0.05; 
     const vz = (Math.random() - 0.5) * 0.15;
 
     scene.add(mesh);
@@ -98,7 +99,7 @@ function spawnSparks(x, y, z, colorHex, count = 20) {
     particles.push({
       mesh: mesh,
       velocity: new THREE.Vector3(vx, vy, vz),
-      life: 1.0, // Fade out life timer
+      life: 1.0, 
       decay: 0.03 + Math.random() * 0.02
     });
   }
@@ -108,7 +109,7 @@ function updateParticles() {
   for (let i = particles.length - 1; i >= 0; i--) {
     const p = particles[i];
     p.mesh.position.add(p.velocity);
-    p.velocity.y -= 0.008; // Gravity on particles
+    p.velocity.y -= 0.008; 
     
     p.life -= p.decay;
     p.mesh.material.opacity = p.life;
@@ -130,6 +131,23 @@ function init() {
   scoreElement = document.getElementById("score");
   instructionsElement = document.getElementById("instructions");
   resultsElement = document.getElementById("results");
+
+  // High score element create ya fetch karna agar HTML mein maujood ho
+  highScoreElement = document.getElementById("highScore");
+  if (!highScoreElement) {
+    // Agar HTML mein id="highScore" nahi hai, toh score ke neeche dynamically element create kar sakte hain
+    highScoreElement = document.createElement("div");
+    highScoreElement.id = "highScore";
+    highScoreElement.style.position = "absolute";
+    highScoreElement.style.top = "50px";
+    highScoreElement.style.left = "50%";
+    highScoreElement.style.transform = "translateX(-50%)";
+    highScoreElement.style.color = "white";
+    highScoreElement.style.fontFamily = "sans-serif";
+    highScoreElement.style.fontSize = "18px";
+    document.body.appendChild(highScoreElement);
+  }
+  highScoreElement.innerText = `High Score: ${highScore}`;
 
   autopilot = true;
   gameEnded = false;
@@ -192,6 +210,7 @@ function startGame() {
   if (instructionsElement) instructionsElement.style.display = "none";
   if (resultsElement) resultsElement.style.display = "none";
   if (scoreElement) scoreElement.innerText = 0;
+  if (highScoreElement) highScoreElement.innerText = `High Score: ${highScore}`;
 
   if (world) {
     while (world.bodies.length > 0) {
@@ -338,13 +357,12 @@ function splitBlockAndAddNextOneIfOverlaps() {
 
     addOverhang(overhangX, overhangZ, overhangWidth, overhangDepth);
 
-    // --- TRIGGER PARTICLE EFFECTS ---
     const currentColor = topLayer.threejs.material.color.getHex();
     spawnSparks(
       overhangX, 
       topLayer.threejs.position.y + boxHeight/2, 
       overhangZ, 
-      overhangSize < 0.15 ? 0xffffff : currentColor, // White sparks on perfect match
+      overhangSize < 0.15 ? 0xffffff : currentColor, 
       overhangSize < 0.15 ? 30 : 15
     );
 
@@ -354,7 +372,16 @@ function splitBlockAndAddNextOneIfOverlaps() {
     const newDepth = topLayer.depth;
     const nextDirection = direction === "x" ? "z" : "x";
 
-    if (scoreElement) scoreElement.innerText = stack.length - 1;
+    const currentScore = stack.length - 1;
+    if (scoreElement) scoreElement.innerText = currentScore;
+
+    // High Score check & update logic
+    if (currentScore > highScore) {
+      highScore = currentScore;
+      localStorage.setItem('highScore', highScore);
+      if (highScoreElement) highScoreElement.innerText = `High Score: ${highScore}`;
+    }
+
     addLayer(nextX, nextZ, newWidth, newDepth, nextDirection);
 
     playPlaceSound();
@@ -416,7 +443,7 @@ function animation(time) {
     }
 
     updatePhysics(timePassed);
-    updateParticles(); // Particle positions update per frame
+    updateParticles(); 
     renderer.render(scene, camera);
   }
   lastTime = time;
