@@ -8,6 +8,11 @@
 </head>
 <body>
 
+  <!-- Sound Toggle Button -->
+  <button id="soundToggleBtn" onclick="toggleSound()" style="position: absolute; top: 20px; right: 25px; background: rgba(17, 24, 39, 0.8); border: 1px solid rgba(0, 243, 255, 0.3); color: #00f3ff; width: 45px; height: 45px; border-radius: 50%; font-size: 18px; cursor: pointer; z-index: 10; display: flex; align-items: center; justify-content: center; backdrop-filter: blur(5px); box-shadow: 0 0 15px rgba(0, 243, 255, 0.2); transition: 0.2s;">
+      🔊
+  </button>
+
   <div id="instructions">
     <div class="content">
       <p>Stack the blocks on top of each other</p>
@@ -20,10 +25,14 @@
     <div class="content">
       <p>You missed the block</p>
       <p>To reset the game press R</p>
+      <button id="whatsappShareBtn" onclick="shareOnWhatsApp()" style="background: #25D366; color: white; border: none; padding: 12px 20px; font-size: 15px; font-weight: bold; border-radius: 12px; cursor: pointer; margin-top: 15px; box-shadow: 0 4px 15px rgba(37, 211, 102, 0.4); display: inline-flex; align-items: center; justify-content: center; gap: 8px;">
+        Share on WhatsApp 🚀
+      </button>
     </div>
   </div>
 
   <div id="score">0</div>
+  <div id="highScore">HIGH SCORE: 0</div>
 
   <!-- CDN Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r124/three.min.js"></script>
